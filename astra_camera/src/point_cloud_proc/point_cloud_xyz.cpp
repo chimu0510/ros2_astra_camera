@@ -44,6 +44,7 @@ PointCloudXyzNode::PointCloudXyzNode(rclcpp::Node *const node,
     : node_(node), parameters_(std::move(parameters)) {
   // Read parameters
   setAndGetNodeParameter<int>(parameters_, queue_size_, "queue_size", 5);
+  setAndGetNodeParameter<double>(parameters_, point_cloud_fps_, "point_cloud_fps", 0.0);
   std::string point_cloud_qos;
   std::string depth_qos;
   setAndGetNodeParameter<std::string>(parameters_, point_cloud_qos, "point_cloud_qos",
@@ -123,6 +124,19 @@ void PointCloudXyzNode::connectCb() {
 
 void PointCloudXyzNode::depthCb(const Image::ConstSharedPtr &depth_msg,
                                 const CameraInfo::ConstSharedPtr &info_msg) {
+  if (!pub_point_cloud_ || pub_point_cloud_->get_subscription_count() == 0) {
+    return;
+  }
+  if (point_cloud_fps_ > 0.0) {
+    const auto now = std::chrono::steady_clock::now();
+    const double min_period_s = 1.0 / point_cloud_fps_;
+    if (has_published_ &&
+        std::chrono::duration<double>(now - last_publish_time_).count() < min_period_s) {
+      return;
+    }
+    last_publish_time_ = now;
+    has_published_ = true;
+  }
   auto cloud_msg = std::make_shared<PointCloud2>();
   cloud_msg->header = depth_msg->header;
   cloud_msg->height = depth_msg->height;

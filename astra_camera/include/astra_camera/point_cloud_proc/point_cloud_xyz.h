@@ -36,6 +36,7 @@
 #include <sensor_msgs/image_encodings.hpp>
 #include <image_geometry/pinhole_camera_model.hpp>
 #include <sensor_msgs/point_cloud2_iterator.hpp>
+#include <chrono>
 #include <memory>
 #include "depth_traits.h"
 #include "astra_camera/utils.h"
@@ -64,6 +65,9 @@ class PointCloudXyzNode {
   // Subscriptions
   image_transport::CameraSubscriber sub_depth_;
   int queue_size_ = 5;
+  double point_cloud_fps_ = 0.0;
+  bool has_published_ = false;
+  std::chrono::steady_clock::time_point last_publish_time_{};
   rmw_qos_profile_t point_cloud_qos_profile_ = rmw_qos_profile_sensor_data;
   rmw_qos_profile_t depth_qos_profile_ = rmw_qos_profile_sensor_data;
 
